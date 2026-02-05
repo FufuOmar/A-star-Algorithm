@@ -92,17 +92,17 @@ def calcModifyManhanttan(config):
                 continue
             y1, x1 = findIndex(config, value)
             y2, x2 = findIndex(GOAL_CONFIG, value)
-            y = y1 - y2   # row difference (up / down)
-            x = x1 - x2   # column difference (left / right)
+            y = y1 - y2   # row difference
+            x = x1 - x2   # column difference
+            
             while x or y: 
                 if WIND_DIRECTION == WindDirection.FROM_NORTH:
-                    # Moving down (with the wind)
+                    # Up / down is side wind
                     if y > 0:
-                        windAccumulation = windAccumulation + 1
-                        y = y - 1
-                    # Moving up (against the wind)
-                    if y < 0:
                         windAccumulation = windAccumulation + 3
+                        y = y - 1
+                    if y < 0:
+                        windAccumulation = windAccumulation + 1
                         y = y + 1
                     # Left / right is side wind
                     if x > 0:
@@ -111,14 +111,14 @@ def calcModifyManhanttan(config):
                     if x < 0:
                         windAccumulation = windAccumulation + 2
                         x = x + 1
+                        
                 if WIND_DIRECTION == WindDirection.FROM_SOUTH:
-                    # Moving up (with the wind)
+                    # Up / down is side wind
                     if y < 0:
-                        windAccumulation = windAccumulation + 1
-                        y = y + 1
-                    # Moving down (against the wind)
-                    if y > 0:
                         windAccumulation = windAccumulation + 3
+                        y = y + 1
+                    if y > 0:
+                        windAccumulation = windAccumulation + 1
                         y = y - 1
                     # Left / right is side wind
                     if x > 0:
@@ -127,14 +127,14 @@ def calcModifyManhanttan(config):
                     if x < 0:
                         windAccumulation = windAccumulation + 2
                         x = x + 1
+                        
                 if WIND_DIRECTION == WindDirection.FROM_EAST:
-                    # Moving left (with the wind)
+                    # Left / right is side wind
                     if x < 0:
-                        windAccumulation = windAccumulation + 1
-                        x = x + 1
-                    # Moving right (against the wind)
-                    if x > 0:
                         windAccumulation = windAccumulation + 3
+                        x = x + 1
+                    if x > 0:
+                        windAccumulation = windAccumulation + 1
                         x = x - 1
                     # Up / down is side wind
                     if y > 0:
@@ -143,14 +143,14 @@ def calcModifyManhanttan(config):
                     if y < 0:
                         windAccumulation = windAccumulation + 2
                         y = y + 1
+                        
                 if WIND_DIRECTION == WindDirection.FROM_WEST:
-                    # Moving right (with the wind)
+                    # Left / right is side wind
                     if x > 0:
-                        windAccumulation = windAccumulation + 1
-                        x = x - 1
-                    # Moving left (against the wind)
-                    if x < 0:
                         windAccumulation = windAccumulation + 3
+                        x = x - 1
+                    if x < 0:
+                        windAccumulation = windAccumulation + 1
                         x = x + 1
                     # Up / down is side wind
                     if y > 0:
@@ -173,6 +173,7 @@ def expand(node: Node):
     global seniority
     nodeConfig = [row.copy() for row in node.config]
     height, width = findIndex(nodeConfig, '-')
+    
     # West element
     if width - 1 >= 0:
         wind = swap(nodeConfig, nodeConfig[height][width - 1])
@@ -183,7 +184,7 @@ def expand(node: Node):
             childNode.f = f_cost(childNode)
             childNode.parent = node
             heapq.heappush(frontier, (childNode.f, seniority, childNode))
-            print_config(childNode)
+    
     nodeConfig = [row.copy() for row in node.config]
     # North element
     if height - 1 >= 0:
@@ -195,7 +196,7 @@ def expand(node: Node):
             childNode.f = f_cost(childNode)
             childNode.parent = node
             heapq.heappush(frontier, (childNode.f, seniority, childNode))
-            print_config(childNode)
+    
     nodeConfig = [row.copy() for row in node.config]
     # East element
     if width + 1 < 3:
@@ -207,7 +208,7 @@ def expand(node: Node):
             childNode.f = f_cost(childNode)
             childNode.parent = node
             heapq.heappush(frontier, (childNode.f, seniority, childNode))
-            print_config(childNode)
+    
     nodeConfig = [row.copy() for row in node.config]
     # South element
     if height + 1 < 3:
@@ -219,7 +220,7 @@ def expand(node: Node):
             childNode.f = f_cost(childNode)
             childNode.parent = node
             heapq.heappush(frontier, (childNode.f, seniority, childNode))
-            print_config(childNode)
+    
     nodeConfig = [row.copy() for row in node.config]
 
 def print_config(node: Node):
@@ -250,33 +251,31 @@ seniority = 0
 def main():
     global seniority
     seniority += 1
-    node = Node([row.copy() for row in INITIAL_CONFIG], 0, calcModifyManhanttan(INITIAL_CONFIG) + missedPlacedTiles(INITIAL_CONFIG), seniority) #config, g, h, expansion
+    node = Node([row.copy() for row in INITIAL_CONFIG], 0, calcModifyManhanttan(INITIAL_CONFIG) + missedPlacedTiles(INITIAL_CONFIG), seniority)
     node.f = f_cost(node)
     heapq.heappush(frontier, (node.f, seniority, node))
-    print_config(node)
+    
     while frontier:
         f, position, current_node = heapq.heappop(frontier)
         state = tuple(tuple(row) for row in current_node.config)
         if state in explored:
-            continue   # skip this node entirely
+            continue
         explored.add(state)
+        
+        print_config(current_node)
+        
         if current_node.config == GOAL_CONFIG:
             print("Solution Path:")
             path = []
             pathNode = current_node
-
-            # Collect path (goal to root)
             while pathNode:
                 path.append(pathNode)
                 pathNode = pathNode.parent
-
             for node in reversed(path):
                 print_config(node)
-                
-
             print("Goal reached!")
             return
-        # Expand the current node
+        
         expand(current_node)
     print("No solution")
 
